@@ -1,0 +1,49 @@
+name: Build Win11 Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-win11-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup -y
+
+      - name: Restore dependencies
+        run: dotnet restore NafaqVpn.sln
+
+      - name: Check native wireguard.dll
+        shell: pwsh
+        run: |
+          $dll = "native\wireguard.dll"
+          if (-not (Test-Path $dll)) {
+            Write-Host "::warning::native\wireguard.dll is not in the repo. If NafaqVpnSetup.iss requires it, add native\wireguard.dll or adjust the .iss file."
+          }
+
+      - name: Run installer build script
+        shell: cmd
+        run: |
+          if exist "installer\build-win11-installer.bat" (
+            call "installer\build-win11-installer.bat"
+          ) else (
+            echo build-win11-installer.bat not found
+            exit /b 1
+          )
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NafaqVpn-Win11-Setup-x64
+          path: installer/Output/*.exe
+          if-no-files-found: error
