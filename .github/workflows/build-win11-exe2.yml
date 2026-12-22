@@ -34,12 +34,11 @@ jobs:
       - name: Run installer build script
         shell: cmd
         run: |
-          if exist "installer\build-win11-installer.bat" (
-            call "installer\build-win11-installer.bat"
-          ) else (
+          if not exist "installer\build-win11-installer.bat" (
             echo build-win11-installer.bat not found
             exit /b 1
           )
+          call "installer\build-win11-installer.bat"
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
